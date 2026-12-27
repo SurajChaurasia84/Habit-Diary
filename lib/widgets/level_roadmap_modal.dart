@@ -24,7 +24,8 @@ class LevelRoadmapModal extends StatelessWidget {
     final provider = context.watch<HabitProvider>();
     final currentLevel = provider.userLevel;
     final ranks = HabitProvider.levelRanks;
-    final totalItems = ranks.length + 1; // Levels 1..10 + Level 10+
+    final isGrandmaster = currentLevel > ranks.length;
+    final totalItems = ranks.length + 1 + (isGrandmaster ? 1 : 0); // Levels 1..10 + Level 10+ (+ congrats)
 
     return SafeArea(
       child: DraggableScrollableSheet(
@@ -78,6 +79,23 @@ class LevelRoadmapModal extends StatelessWidget {
                     controller: scrollController,
                     itemCount: totalItems,
                     itemBuilder: (context, index) {
+                      if (index == ranks.length + 1) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 6, bottom: 16),
+                          child: Center(
+                            child: Text(
+                              "Congratulations! You're a Grandmaster.\nKeep pushing your limits!🚀",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
                       final isMaxTier = index == ranks.length;
                       final levelNum = index + 1;
                       final isReached = isMaxTier
@@ -115,9 +133,11 @@ class LevelRoadmapModal extends StatelessWidget {
                                     height: 38,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: isReached
+                                      color: isCurrent
                                           ? AppTheme.primaryColor
-                                          : const Color(0xFFF1F4F8),
+                                          : (isReached
+                                              ? AppTheme.primaryColor.withValues(alpha: 0.14)
+                                              : const Color(0xFFF1F4F8)),
                                       shape: BoxShape.circle,
                                       border: isCurrent
                                           ? Border.all(
@@ -139,7 +159,7 @@ class LevelRoadmapModal extends StatelessWidget {
                                             ? const Icon(
                                                 Icons.check_rounded,
                                                 size: 20,
-                                                color: Colors.white,
+                                                color: AppTheme.primaryColor,
                                               )
                                             : Icon(
                                                 Icons.lock_outline_rounded,
@@ -154,7 +174,7 @@ class LevelRoadmapModal extends StatelessWidget {
                                         margin: const EdgeInsets.symmetric(vertical: 2),
                                         decoration: BoxDecoration(
                                           color: nextReached
-                                              ? AppTheme.primaryColor
+                                              ? AppTheme.primaryColor.withValues(alpha: 0.3)
                                               : Colors.grey.shade200,
                                           borderRadius: BorderRadius.circular(2),
                                         ),
