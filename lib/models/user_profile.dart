@@ -7,7 +7,6 @@ class UserProfile {
   final DateTime joinedDate;
   final int level;
   final int xp;
-  final int streakFreezes;
   final String avatarId;
 
   UserProfile({
@@ -15,7 +14,6 @@ class UserProfile {
     required this.joinedDate,
     this.level = 1,
     this.xp = 0,
-    this.streakFreezes = 1,
     this.avatarId = 'default',
   });
 
@@ -28,7 +26,6 @@ class UserProfile {
       'joinedDate': joinedDate.toIso8601String(),
       'level': level,
       'xp': xp,
-      'streakFreezes': streakFreezes,
       'avatarId': avatarId,
     };
   }
@@ -40,7 +37,6 @@ class UserProfile {
       joinedDate: DateTime.parse(map['joinedDate']),
       level: map['level'] ?? (xp ~/ xpPerLevel) + 1,
       xp: xp,
-      streakFreezes: map['streakFreezes'] ?? 1,
       avatarId: map['avatarId'] ?? 'default',
     );
   }
@@ -50,7 +46,6 @@ class UserProfile {
     DateTime? joinedDate,
     int? level,
     int? xp,
-    int? streakFreezes,
     String? avatarId,
   }) {
     return UserProfile(
@@ -58,7 +53,6 @@ class UserProfile {
       joinedDate: joinedDate ?? this.joinedDate,
       level: level ?? this.level,
       xp: xp ?? this.xp,
-      streakFreezes: streakFreezes ?? this.streakFreezes,
       avatarId: avatarId ?? this.avatarId,
     );
   }
