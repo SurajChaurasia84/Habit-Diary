@@ -265,27 +265,29 @@ class NotificationService {
     bool fromBackground = false,
   }) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     final endKey = 'focus_end_$habitId';
     final pausedKey = 'focus_paused_$habitId';
+    final pendingDoneKey = 'focus_completed_pending_$habitId';
     final habitName = prefs.getString('focus_name_$habitId') ?? 'Focus';
     final totalMin = prefs.getInt('focus_total_$habitId') ?? 10;
     final userName = prefs.getString('focus_user_name') ?? 'Champion';
 
     if (actionId == 'focus_pause') {
       final endMs = prefs.getInt(endKey);
-      if (endMs != null) {
-        final remaining = ((endMs - DateTime.now().millisecondsSinceEpoch) / 1000)
-            .ceil()
-            .clamp(1, totalMin * 60);
-        await prefs.remove(endKey);
-        await prefs.setInt(pausedKey, remaining);
-        await cancelScheduledFocusCompletion();
-        await showPausedFocusNotification(
-          habitId: habitId,
-          habitName: habitName,
-          remainingSeconds: remaining,
-        );
-      }
+      final remaining = endMs != null
+          ? ((endMs - DateTime.now().millisecondsSinceEpoch) / 1000)
+              .ceil()
+              .clamp(1, totalMin * 60)
+          : (prefs.getInt(pausedKey) ?? (totalMin * 60));
+      await prefs.remove(endKey);
+      await prefs.setInt(pausedKey, remaining);
+      await cancelScheduledFocusCompletion();
+      await showPausedFocusNotification(
+        habitId: habitId,
+        habitName: habitName,
+        remainingSeconds: remaining,
+      );
     } else if (actionId == 'focus_resume') {
       final pausedSec = prefs.getInt(pausedKey) ?? (totalMin * 60);
       final newEndMs = DateTime.now().millisecondsSinceEpoch + (pausedSec * 1000);
@@ -301,11 +303,12 @@ class NotificationService {
     } else if (actionId == 'focus_reset') {
       await prefs.remove(endKey);
       await prefs.remove(pausedKey);
+      await prefs.remove(pendingDoneKey);
       await cancelFocusNotification();
     } else if (actionId == 'focus_finish') {
       await prefs.remove(endKey);
       await prefs.remove(pausedKey);
-      await prefs.setBool('focus_completed_pending_$habitId', true);
+      await prefs.setBool(pendingDoneKey, true);
       await cancelFocusNotification();
       await showFocusCompletedNotification(
         habitId: habitId,
