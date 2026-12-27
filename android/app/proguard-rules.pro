@@ -1,0 +1,3 @@
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
+-keepclassmembers class com.dexterous.flutterlocalnotifications.** { *; }
+-keep class com.lumen.habittracker.app.HabitWidgetProvider { *; }
