@@ -6,6 +6,7 @@ import '../providers/habit_provider.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_presets.dart';
+import '../widgets/level_roadmap_modal.dart';
 import '../widgets/mood_picker.dart';
 import 'achievements_screen.dart';
 import 'personal_info_screen.dart';
@@ -174,26 +175,29 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.stars_rounded, color: AppTheme.primaryColor, size: 18),
-                const SizedBox(width: 6),
-                Text(
-                  "Level ${user.level} • ${provider.userRank}",
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: AppTheme.primaryColor,
+          GestureDetector(
+            onTap: () => LevelRoadmapModal.show(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.stars_rounded, color: AppTheme.primaryColor, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    "Level ${user.level} • ${provider.userRank}",
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: AppTheme.primaryColor,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
