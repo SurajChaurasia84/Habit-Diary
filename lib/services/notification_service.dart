@@ -171,7 +171,7 @@ class NotificationService {
           title: title,
           body: body,
           scheduledDate: tzScheduledDate,
-          notificationDetails: const NotificationDetails(
+          notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               'habit_reminders_final_v1',
               'Habit Reminders',
@@ -180,10 +180,11 @@ class NotificationService {
               priority: Priority.high,
               icon: 'ic_stat_foreground',
               showWhen: true,
+              styleInformation: BigTextStyleInformation(body, contentTitle: title),
               category: AndroidNotificationCategory.reminder,
               visibility: NotificationVisibility.public,
             ),
-            iOS: DarwinNotificationDetails(),
+            iOS: const DarwinNotificationDetails(),
           ),
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
           matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
@@ -198,15 +199,16 @@ class NotificationService {
             title: title,
             body: body,
             scheduledDate: tzScheduledDate,
-            notificationDetails: const NotificationDetails(
+            notificationDetails: NotificationDetails(
               android: AndroidNotificationDetails(
                 'habit_reminders_final_v1',
                 'Habit Reminders',
                 importance: Importance.max,
                 priority: Priority.high,
                 icon: 'ic_stat_foreground',
+                styleInformation: BigTextStyleInformation(body, contentTitle: title),
               ),
-              iOS: DarwinNotificationDetails(),
+              iOS: const DarwinNotificationDetails(),
             ),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
@@ -491,7 +493,7 @@ class NotificationService {
         title: 'Completed: $habitName ✅',
         body: body,
         scheduledDate: scheduled,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'habit_reminders_final_v1',
             'Habit Reminders',
@@ -501,8 +503,12 @@ class NotificationService {
             ongoing: false,
             autoCancel: true,
             icon: 'ic_stat_foreground',
+            styleInformation: BigTextStyleInformation(
+              body,
+              contentTitle: 'Completed: $habitName ✅',
+            ),
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         payload: 'focus:$habitId',
@@ -515,7 +521,7 @@ class NotificationService {
           title: 'Completed: $habitName ✅',
           body: body,
           scheduledDate: scheduled,
-          notificationDetails: const NotificationDetails(
+          notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               'habit_reminders_final_v1',
               'Habit Reminders',
@@ -525,8 +531,12 @@ class NotificationService {
               ongoing: false,
               autoCancel: true,
               icon: 'ic_stat_foreground',
+              styleInformation: BigTextStyleInformation(
+                body,
+                contentTitle: 'Completed: $habitName ✅',
+              ),
             ),
-            iOS: DarwinNotificationDetails(),
+            iOS: const DarwinNotificationDetails(),
           ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: 'focus:$habitId',
@@ -554,7 +564,7 @@ class NotificationService {
         id: _focusCompleteNotificationId,
         title: 'Completed: $habitName ✅',
         body: body,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'habit_reminders_final_v1',
             'Habit Reminders',
@@ -564,8 +574,12 @@ class NotificationService {
             ongoing: false,
             autoCancel: true,
             icon: 'ic_stat_foreground',
+            styleInformation: BigTextStyleInformation(
+              body,
+              contentTitle: 'Completed: $habitName ✅',
+            ),
           ),
-          iOS: DarwinNotificationDetails(),
+          iOS: const DarwinNotificationDetails(),
         ),
         payload: 'focus:$habitId',
       );
