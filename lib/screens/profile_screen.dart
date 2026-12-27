@@ -330,8 +330,8 @@ class ProfileScreen extends StatelessWidget {
           onTap: () {
             SharePlus.instance.share(
               ShareParams(
-                text: 'Check out Level Up! 🚀 The most premium habit tracker to level up your life. Download now and start your streak!\n\nDownload Link: https://play.google.com/store/apps/details?id=com.lumen.habittracker.app',
-                subject: 'Level Up - Elite Habit Tracker',
+                text: 'Check out Habit Diary! 🚀 Download now and start your streak!\n\nDownload Link: https://play.google.com/store/apps/details?id=com.lumen.habittracker.app',
+                subject: 'Habit Diary - Daily Habit Tracker',
               ),
             );
           },
@@ -343,7 +343,7 @@ class ProfileScreen extends StatelessWidget {
             final Uri emailLaunchUri = Uri(
               scheme: 'mailto',
               path: 'fardeensyed63@gmail.com',
-              query: 'subject=${Uri.encodeComponent("Level Up - Elite Habit Tracker")}',
+              query: 'subject=${Uri.encodeComponent("Habit Diary - Daily Habit Tracker")}',
             );
             if (await canLaunchUrl(emailLaunchUri)) {
               await launchUrl(emailLaunchUri);
