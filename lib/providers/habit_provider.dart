@@ -553,9 +553,15 @@ class HabitProvider with ChangeNotifier {
   }) async {
     final p = prefs ?? await SharedPreferences.getInstance();
     if (reload) await p.reload();
+    final now = DateTime.now().millisecondsSinceEpoch;
     for (final h in _habits) {
-      if (p.getBool('focus_completed_pending_${h.id}') == true) {
+      final pendingDone = p.getBool('focus_completed_pending_${h.id}') == true;
+      final endMs = p.getInt('focus_end_${h.id}');
+      final expired = endMs != null && endMs <= now;
+      if (pendingDone || expired) {
         await p.remove('focus_completed_pending_${h.id}');
+        await p.remove('focus_end_${h.id}');
+        await p.remove('focus_paused_${h.id}');
         await completeTimerHabit(h.id);
       }
     }
