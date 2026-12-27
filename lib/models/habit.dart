@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-enum HabitType { boolean, counter, timer, quit }
+enum HabitType { boolean, counter, timer }
 
 enum TimeOfDaySlot {
   anytime('Anytime'),
