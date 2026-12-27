@@ -16,7 +16,10 @@ import 'services/notification_service.dart';
 void main() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
-    debugPrint("[Main] App starting, initializing services...");
+    unawaited(SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+    ]));
+    debugPrint("[Main] App starting...");
     
     // Set up release-mode error widget to prevent black screen on crashes
     ErrorWidget.builder = (FlutterErrorDetails details) {
@@ -61,19 +64,6 @@ void main() async {
       );
     };
 
-    // Await initialization with a timeout to ensure permission prompt shows up
-    // but prevents black screen if it hangs.
-    try {
-      await NotificationService().init().timeout(
-        const Duration(seconds: 3),
-        onTimeout: () {
-          debugPrint("[Main] NotificationService initialization timed out after 3s");
-        },
-      );
-    } catch (e) {
-      debugPrint("[Main] ERROR: NotificationService failed to initialize: $e");
-    }
-
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -86,7 +76,7 @@ void main() async {
       ),
     );
     
-    debugPrint("[Main] Initial services ready, calling runApp...");
+    debugPrint("[Main] Calling runApp immediately...");
     runApp(
       MultiProvider(
         providers: [
@@ -95,6 +85,7 @@ void main() async {
         child: const LevelUpApp(),
       ),
     );
+    unawaited(NotificationService().init());
   } catch (e, stack) {
     debugPrint("[Main] CRITICAL STARTUP ERROR: $e");
     debugPrint(stack.toString());
@@ -154,7 +145,8 @@ class _MainNavigationState extends State<MainNavigation> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _focusTapSub = NotificationService().onFocusNotificationTap.listen(_openFocusModalForHabit);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    NotificationService().waitInit.then((_) {
+      if (!mounted) return;
       final pendingId = NotificationService().pendingFocusHabitId;
       if (pendingId != null) {
         _openFocusModalForHabit(pendingId);
