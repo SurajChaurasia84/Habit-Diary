@@ -126,16 +126,26 @@ class LevelRoadmapModal extends StatelessWidget {
                                             )
                                           : null,
                                     ),
-                                    child: Text(
-                                      circleText,
-                                      style: TextStyle(
-                                        fontSize: isMaxTier ? 12 : 14,
-                                        fontWeight: FontWeight.bold,
-                                        color: isReached
-                                            ? Colors.white
-                                            : AppTheme.subtitleColor,
-                                      ),
-                                    ),
+                                    child: isCurrent
+                                        ? Text(
+                                            circleText,
+                                            style: TextStyle(
+                                              fontSize: isMaxTier ? 12 : 14,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : (isReached
+                                            ? const Icon(
+                                                Icons.check_rounded,
+                                                size: 20,
+                                                color: Colors.white,
+                                              )
+                                            : Icon(
+                                                Icons.lock_outline_rounded,
+                                                size: 18,
+                                                color: AppTheme.subtitleColor,
+                                              )),
                                   ),
                                   if (!isMaxTier)
                                     Expanded(
@@ -170,9 +180,15 @@ class LevelRoadmapModal extends StatelessWidget {
                                                 style: TextStyle(
                                                   fontSize: 15,
                                                   fontWeight: FontWeight.bold,
-                                                  color: isReached
+                                                  decoration: (isReached && !isCurrent)
+                                                      ? TextDecoration.lineThrough
+                                                      : null,
+                                                  decorationColor: AppTheme.subtitleColor.withValues(alpha: 0.6),
+                                                  color: isCurrent
                                                       ? const Color(0xFF14181B)
-                                                      : AppTheme.subtitleColor,
+                                                      : (isReached
+                                                          ? AppTheme.subtitleColor.withValues(alpha: 0.55)
+                                                          : AppTheme.subtitleColor),
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
@@ -181,9 +197,15 @@ class LevelRoadmapModal extends StatelessWidget {
                                                 style: TextStyle(
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.w600,
-                                                  color: isReached
+                                                  decoration: (isReached && !isCurrent)
+                                                      ? TextDecoration.lineThrough
+                                                      : null,
+                                                  decorationColor: AppTheme.subtitleColor.withValues(alpha: 0.6),
+                                                  color: isCurrent
                                                       ? AppTheme.primaryColor
-                                                      : AppTheme.subtitleColor,
+                                                      : (isReached
+                                                          ? AppTheme.subtitleColor.withValues(alpha: 0.55)
+                                                          : AppTheme.subtitleColor),
                                                 ),
                                               ),
                                             ],
@@ -217,12 +239,6 @@ class LevelRoadmapModal extends StatelessWidget {
                                             color: AppTheme.primaryColor,
                                           ),
                                         ),
-                                      )
-                                    else if (isReached)
-                                      const Icon(
-                                        Icons.check_circle_rounded,
-                                        size: 18,
-                                        color: AppTheme.primaryColor,
                                       ),
                                   ],
                                 ),
