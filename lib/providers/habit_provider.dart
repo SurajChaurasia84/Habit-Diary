@@ -14,6 +14,8 @@ class HabitProvider with ChangeNotifier {
   Map<String, List<String>> _diaryEntries = {};
   Map<String, String> _moods = {};
   List<Map<String, String>> _customMoods = [];
+  final Map<String, int> _activeFocusEnds = {};
+  final Map<String, int> _pausedFocusSecs = {};
   UserProfile? _user;
   bool _isLoading = true;
   bool _hasSeenOnboarding = false;
@@ -86,18 +88,29 @@ class HabitProvider with ChangeNotifier {
     return daysWithHabits > 0 ? totalRatio / daysWithHabits : 0.0;
   }
   
-  int get userLevel => (totalCompletedCount ~/ 10) + 1;
+  static const List<String> levelRanks = [
+    "Rookie",      // Level 1
+    "Beginner",    // Level 2
+    "Apprentice",  // Level 3
+    "Challenger",  // Level 4
+    "Achiever",    // Level 5
+    "Pro",         // Level 6
+    "Elite",       // Level 7
+    "Master",      // Level 8
+    "Legend",      // Level 9
+    "Mythic",      // Level 10
+  ];
+
+  static const String maxLevelRank = "Grandmaster";
+
+  int get userLevel => _user?.level ?? 1;
 
   String get userRank {
-    final count = totalCompletedCount;
-    if (count < 10) return "Rookie";
-    if (count < 25) return "Amateur";
-    if (count < 50) return "Pro";
-    if (count < 100) return "Elite";
-    if (count < 250) return "Legend";
-    if (count < 500) return "Mythic";
-    if (count < 1000) return "Immortal";
-    return "Grandmaster";
+    final lvl = userLevel;
+    if (lvl >= 1 && lvl <= levelRanks.length) {
+      return levelRanks[lvl - 1];
+    }
+    return maxLevelRank; // Level 10+
   }
 
   String get userRankSubtitle {
@@ -201,6 +214,7 @@ class HabitProvider with ChangeNotifier {
 
       _checkAchievements();
       await syncPendingFocusCompletions();
+      await refreshFocusStates(notify: false);
       debugPrint("[HabitProvider] Data initialization successful.");
     } catch (e) {
       debugPrint("[HabitProvider] ERROR during initialization: $e");
@@ -507,6 +521,40 @@ class HabitProvider with ChangeNotifier {
     _syncHomeWidget();
   }
 
+  String? get runningFocusHabitId {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final entry in _activeFocusEnds.entries) {
+      if (entry.value > now) return entry.key;
+    }
+    return null;
+  }
+
+  int? runningFocusEndMsFor(String habitId) => _activeFocusEnds[habitId];
+  bool isHabitFocusRunning(String habitId) {
+    final end = _activeFocusEnds[habitId];
+    return end != null && end > DateTime.now().millisecondsSinceEpoch;
+  }
+
+  bool isHabitFocusPaused(String habitId) => _pausedFocusSecs.containsKey(habitId);
+
+  Future<void> refreshFocusStates({bool notify = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    _activeFocusEnds.clear();
+    _pausedFocusSecs.clear();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final h in _habits) {
+      final endMs = prefs.getInt('focus_end_${h.id}');
+      final pausedSec = prefs.getInt('focus_paused_${h.id}');
+      if (endMs != null && endMs > now) {
+        _activeFocusEnds[h.id] = endMs;
+      } else if (pausedSec != null && pausedSec > 0) {
+        _pausedFocusSecs[h.id] = pausedSec;
+      }
+    }
+    if (notify) notifyListeners();
+  }
+
   Future<void> syncPendingFocusCompletions() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
@@ -516,6 +564,7 @@ class HabitProvider with ChangeNotifier {
         await completeTimerHabit(h.id);
       }
     }
+    await refreshFocusStates();
   }
 
   Future<void> completeTimerHabit(String habitId, {DateTime? date}) async {
