@@ -144,21 +144,27 @@ class HabitProvider with ChangeNotifier {
 
   Future<void> _init() async {
     try {
-      debugPrint("[HabitProvider] Starting data initialization...");
-      _habits = await _storageService.loadHabits();
-      _unlockedAchievementDates = await _storageService.loadAchievementDates();
-      _diaryEntries = await _storageService.loadDiaryEntries();
-      _moods = await _storageService.loadMoods();
-      _customMoods = await _storageService.loadCustomMoods();
-      _user = await _storageService.loadUser();
-      
-      final prefs = await SharedPreferences.getInstance();
+      debugPrint("[HabitProvider] Starting fast parallel initialization...");
+      final results = await Future.wait([
+        _storageService.loadHabits(),
+        _storageService.loadAchievementDates(),
+        _storageService.loadDiaryEntries(),
+        _storageService.loadMoods(),
+        _storageService.loadCustomMoods(),
+        _storageService.loadUser(),
+        SharedPreferences.getInstance(),
+      ]);
+
+      _habits = results[0] as List<Habit>;
+      _unlockedAchievementDates = results[1] as Map<String, DateTime>;
+      _diaryEntries = results[2] as Map<String, List<String>>;
+      _moods = results[3] as Map<String, String>;
+      _customMoods = results[4] as List<Map<String, String>>;
+      _user = results[5] as UserProfile?;
+      final prefs = results[6] as SharedPreferences;
+
       _hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
       _isSmartReminderEnabled = prefs.getBool('smart_reminders_enabled') ?? true;
-      
-      if (_isSmartReminderEnabled) {
-        _scheduleGlobalSmartReminder();
-      }
 
       if (_user == null && _hasSeenOnboarding) {
         _user = UserProfile(
@@ -194,30 +200,35 @@ class HabitProvider with ChangeNotifier {
       }
 
       _checkAchievements();
-      
-      // Schedule all existing reminders on start
-      for (var habit in _habits) {
-        if (habit.reminderTime != null) {
-          final timeOfDay = _parseTimeString(habit.reminderTime!);
-          if (timeOfDay != null) {
-            NotificationService().scheduleNotification(
-              id: habit.id.hashCode,
-              title: "Time for ${habit.name}! 🚀",
-              body: habit.description.isNotEmpty ? habit.description : "Keep up the good work!",
-              scheduledTime: timeOfDay,
-              days: habit.reminderDays,
-            );
-          }
-        }
-      }
-      debugPrint("[HabitProvider] Data initialization successful.");
       await syncPendingFocusCompletions();
+      debugPrint("[HabitProvider] Data initialization successful.");
     } catch (e) {
       debugPrint("[HabitProvider] ERROR during initialization: $e");
     } finally {
       _isLoading = false;
-      _syncHomeWidget();
       notifyListeners();
+      _syncHomeWidget();
+      _scheduleRemindersInBackground();
+    }
+  }
+
+  void _scheduleRemindersInBackground() {
+    if (_isSmartReminderEnabled) {
+      _scheduleGlobalSmartReminder();
+    }
+    for (var habit in _habits) {
+      if (habit.reminderTime != null) {
+        final timeOfDay = _parseTimeString(habit.reminderTime!);
+        if (timeOfDay != null) {
+          NotificationService().scheduleNotification(
+            id: habit.id.hashCode,
+            title: "Time for ${habit.name}! 🚀",
+            body: habit.description.isNotEmpty ? habit.description : "Keep up the good work!",
+            scheduledTime: timeOfDay,
+            days: habit.reminderDays,
+          );
+        }
+      }
     }
   }
 
@@ -346,7 +357,7 @@ class HabitProvider with ChangeNotifier {
           'desc': 'Clean nutrition',
           'icon': 'restaurant',
           'color': Colors.redAccent.toARGB32(),
-          'type': HabitType.quit,
+          'type': HabitType.boolean,
           'target': 1,
           'unit': '',
           'slot': TimeOfDaySlot.anytime,
@@ -378,7 +389,7 @@ class HabitProvider with ChangeNotifier {
           'desc': 'Protect attention',
           'icon': 'bedtime',
           'color': Colors.blueGrey.toARGB32(),
-          'type': HabitType.quit,
+          'type': HabitType.boolean,
           'target': 1,
           'unit': '',
           'slot': TimeOfDaySlot.evening,
@@ -496,6 +507,7 @@ class HabitProvider with ChangeNotifier {
 
   Future<void> syncPendingFocusCompletions() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     for (final h in _habits) {
       if (prefs.getBool('focus_completed_pending_${h.id}') == true) {
         await prefs.remove('focus_completed_pending_${h.id}');
