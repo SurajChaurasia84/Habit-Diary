@@ -22,7 +22,7 @@ class TimerModal extends StatefulWidget {
   State<TimerModal> createState() => _TimerModalState();
 }
 
-class _TimerModalState extends State<TimerModal> {
+class _TimerModalState extends State<TimerModal> with WidgetsBindingObserver {
   late int _totalSeconds;
   late int _remainingSeconds;
   Timer? _timer;
@@ -38,18 +38,26 @@ class _TimerModalState extends State<TimerModal> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _totalSeconds = _totalMinutes * 60;
     _remainingSeconds = _totalSeconds;
     _actionSub = NotificationService().onFocusAction.listen(_onNotificationAction);
     _restoreTimerState();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _restoreTimerState();
+    }
+  }
+
   void _onNotificationAction(FocusActionEvent event) {
     if (!mounted || event.habitId != widget.habit.id) return;
     if (event.actionId == 'focus_pause') {
       _timer?.cancel();
-      _restoreTimerState();
       setState(() => _isRunning = false);
+      _restoreTimerState();
     } else if (event.actionId == 'focus_resume') {
       _restoreTimerState();
     } else if (event.actionId == 'focus_reset') {
@@ -69,8 +77,10 @@ class _TimerModalState extends State<TimerModal> {
 
   Future<void> _restoreTimerState() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     if (prefs.getBool(_pendingDoneKey) == true) {
       await prefs.remove(_pendingDoneKey);
+      _timer?.cancel();
       if (mounted) {
         widget.onCompleted();
         Navigator.pop(context);
@@ -85,6 +95,7 @@ class _TimerModalState extends State<TimerModal> {
       final remaining = ((endMs - DateTime.now().millisecondsSinceEpoch) / 1000).ceil();
       if (remaining <= 0) {
         await _clearTimerState();
+        _timer?.cancel();
         if (mounted) {
           HapticFeedback.heavyImpact();
           NotificationService().showFocusCompletedNotification(
@@ -105,9 +116,21 @@ class _TimerModalState extends State<TimerModal> {
         });
         _startTicker();
       }
-    } else if (pausedSec != null && pausedSec > 0 && pausedSec < _totalSeconds) {
+    } else if (pausedSec != null && pausedSec > 0 && pausedSec <= _totalSeconds) {
+      _timer?.cancel();
       if (mounted) {
-        setState(() => _remainingSeconds = pausedSec);
+        setState(() {
+          _isRunning = false;
+          _remainingSeconds = pausedSec;
+        });
+      }
+    } else {
+      _timer?.cancel();
+      if (mounted) {
+        setState(() {
+          _isRunning = false;
+          _remainingSeconds = _totalSeconds;
+        });
       }
     }
   }
@@ -151,6 +174,7 @@ class _TimerModalState extends State<TimerModal> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _actionSub?.cancel();
     super.dispose();
