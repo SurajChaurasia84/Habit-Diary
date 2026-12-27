@@ -19,6 +19,9 @@ class HabitCard extends StatelessWidget {
     final dateToCheck = selectedDate ?? DateTime.now();
     final isCompleted = habit.isCompletedOn(dateToCheck);
     final progress = habit.getProgressOn(dateToCheck);
+    final provider = context.watch<HabitProvider>();
+    final isTimerPaused = provider.isHabitFocusPaused(habit.id);
+    final isTimerRunning = provider.isHabitFocusRunning(habit.id);
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     final isFrozen = habit.isFrozenOn(tomorrow) || habit.isFrozenOn(DateTime.now());
 
@@ -67,61 +70,72 @@ class HabitCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              GestureDetector(
-                onTap: () => _showFreezeModal(context, habit),
-                behavior: HitTestBehavior.opaque,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Image.asset('assets/fire.png', height: 18, width: 18),
-                            if (isFrozen)
-                              Positioned(
-                                top: -4,
-                                right: -5,
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF0EA5E9),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 1.2),
-                                  ),
-                                  child: const Icon(
-                                    Icons.ac_unit_rounded,
-                                    size: 8,
-                                    color: Colors.white,
+              SizedBox(
+                width: 50,
+                child: GestureDetector(
+                  onTap: () => _showFreezeModal(context, habit),
+                  behavior: HitTestBehavior.opaque,
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Image.asset('assets/fire.png', height: 18, width: 18),
+                              if (isFrozen)
+                                Positioned(
+                                  top: -4,
+                                  right: -4,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0EA5E9),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 1.2),
+                                    ),
+                                    child: const Icon(
+                                      Icons.ac_unit_rounded,
+                                      size: 8,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                        Text(
-                          " ${habit.currentStreak}",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: isFrozen ? const Color(0xFF0EA5E9) : AppTheme.streakColor,
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      isFrozen ? "frozen" : "day streak",
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: isFrozen ? const Color(0xFF0EA5E9) : AppTheme.streakColor,
+                          const SizedBox(width: 4),
+                          Text(
+                            "${habit.currentStreak}",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: isFrozen ? const Color(0xFF0EA5E9) : AppTheme.streakColor,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      Text(
+                        isFrozen ? "frozen" : "day streak",
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: isFrozen ? const Color(0xFF0EA5E9) : AppTheme.streakColor,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 2),
-              IconButton(
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(6),
+              const SizedBox(width: 4),
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: IconButton(
+                  constraints: const BoxConstraints(),
+                  padding: EdgeInsets.zero,
+                  style: IconButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 onPressed: () {
                   showModalBottomSheet(
                     context: context,
@@ -162,11 +176,11 @@ class HabitCard extends StatelessWidget {
                   size: 22,
                 ),
               ),
+              ),
+              const SizedBox(width: 6),
               if (habit.type == HabitType.timer && !isCompleted)
-                IconButton(
-                  constraints: const BoxConstraints(),
-                  padding: const EdgeInsets.all(6),
-                  onPressed: () {
+                GestureDetector(
+                  onTap: () {
                     if (_isFutureDate(dateToCheck)) {
                       _showFutureWarning(context);
                       return;
@@ -185,7 +199,30 @@ class HabitCard extends StatelessWidget {
                       ),
                     );
                   },
-                  icon: Icon(Icons.play_circle_fill_rounded, color: Color(habit.colorValue), size: 30),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: isTimerPaused
+                          ? Color(habit.colorValue).withValues(alpha: 0.15)
+                          : Color(habit.colorValue),
+                      shape: BoxShape.circle,
+                      border: isTimerPaused
+                          ? Border.all(color: Color(habit.colorValue), width: 2)
+                          : null,
+                    ),
+                    child: Icon(
+                      isTimerPaused
+                          ? Icons.pause_rounded
+                          : (isTimerRunning
+                              ? Icons.timer_rounded
+                              : Icons.play_arrow_rounded),
+                      color: isTimerPaused
+                          ? Color(habit.colorValue)
+                          : Colors.white,
+                      size: 18,
+                    ),
+                  ),
                 )
               else if (habit.type == HabitType.counter)
                 Row(
