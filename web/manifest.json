@@ -1,6 +1,6 @@
 {
-    "name": "habit",
-    "short_name": "habit",
+    "name": "Habit Diary",
+    "short_name": "Habit Diary",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
