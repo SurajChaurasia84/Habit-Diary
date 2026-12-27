@@ -67,11 +67,11 @@ class StatsScreen extends StatelessWidget {
             final summary = provider.getWeeklyReportSummary();
             SharePlus.instance.share(
               ShareParams(
-                text: "📊 My Lumen Weekly Report:\n"
+                text: "📊 My Habit Diary Weekly Report:\n"
                     "✅ ${summary['completed']}/${summary['possible']} habits completed (${summary['rate']}%)\n"
                     "🔥 Current Streak: ${summary['streak']} days\n"
                     "⭐ Level ${summary['level']}\n\n"
-                    "Building better habits every day with Lumen!",
+                    "Building better habits every day with Habit Diary!",
                 subject: "My Weekly Habit Report",
               ),
             );
