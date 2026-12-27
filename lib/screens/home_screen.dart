@@ -62,9 +62,8 @@ class _HomeScreenState extends State<HomeScreen> {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text("🎉 Level Up! You reached Level $newLevel & earned +1 ❄️ Streak Freeze!"),
+                    content: Text("🎉 Level Up! You reached Level $newLevel!"),
                     backgroundColor: AppTheme.primaryColor,
-                    behavior: SnackBarBehavior.floating,
                   ),
                 );
               }
@@ -269,18 +268,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.lightBlue.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              "❄️ ${user.streakFreezes}",
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue),
-            ),
-          ),
         ],
       ),
     );
@@ -291,25 +278,53 @@ class _HomeScreenState extends State<HomeScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          ChoiceChip(
-            label: const Text("All", style: TextStyle(fontSize: 12)),
+          _buildSlotPill(
+            label: "All",
             selected: _selectedSlotFilter == null,
-            selectedColor: AppTheme.primaryColor.withValues(alpha: 0.14),
-            onSelected: (_) => setState(() => _selectedSlotFilter = null),
+            onTap: () => setState(() => _selectedSlotFilter = null),
           ),
           ...TimeOfDaySlot.values.map((slot) {
-            final selected = _selectedSlotFilter == slot;
             return Padding(
               padding: const EdgeInsets.only(left: 8),
-              child: ChoiceChip(
-                label: Text(slot.label, style: const TextStyle(fontSize: 12)),
-                selected: selected,
-                selectedColor: AppTheme.primaryColor.withValues(alpha: 0.14),
-                onSelected: (_) => setState(() => _selectedSlotFilter = slot),
+              child: _buildSlotPill(
+                label: slot.label,
+                selected: _selectedSlotFilter == slot,
+                onTap: () => setState(() => _selectedSlotFilter = slot),
               ),
             );
           }),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSlotPill({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.primaryColor : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? AppTheme.primaryColor
+                : Colors.black.withValues(alpha: 0.06),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+            color: selected ? Colors.white : AppTheme.subtitleColor,
+          ),
+        ),
       ),
     );
   }
