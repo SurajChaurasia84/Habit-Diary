@@ -143,6 +143,9 @@ class _TimerModalState extends State<TimerModal> with WidgetsBindingObserver {
     await prefs.setString('focus_name_${widget.habit.id}', widget.habit.name);
     await prefs.setInt('focus_total_${widget.habit.id}', _totalMinutes);
     await prefs.setString('focus_user_name', _userName);
+    if (mounted) {
+      context.read<HabitProvider>().refreshFocusStates();
+    }
     NotificationService().showOngoingFocusNotification(
       habitId: widget.habit.id,
       habitName: widget.habit.name,
@@ -156,6 +159,9 @@ class _TimerModalState extends State<TimerModal> with WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_endKey);
     await prefs.setInt(_pausedKey, _remainingSeconds);
+    if (mounted) {
+      context.read<HabitProvider>().refreshFocusStates();
+    }
     await NotificationService().cancelScheduledFocusCompletion();
     NotificationService().showPausedFocusNotification(
       habitId: widget.habit.id,
@@ -169,6 +175,9 @@ class _TimerModalState extends State<TimerModal> with WidgetsBindingObserver {
     await prefs.remove(_endKey);
     await prefs.remove(_pausedKey);
     await prefs.remove(_pendingDoneKey);
+    if (mounted) {
+      context.read<HabitProvider>().refreshFocusStates();
+    }
     NotificationService().cancelFocusNotification();
   }
 
