@@ -22,6 +22,11 @@ class HabitCard extends StatelessWidget {
     final provider = context.watch<HabitProvider>();
     final isTimerPaused = provider.isHabitFocusPaused(habit.id);
     final isTimerRunning = provider.isHabitFocusRunning(habit.id);
+    final subtitleText = habit.type == HabitType.counter
+        ? "$progress / ${habit.targetValue} ${habit.unit}".trim()
+        : (habit.type == HabitType.timer
+            ? "${habit.targetValue} min focus"
+            : habit.description.trim());
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     final isFrozen = habit.isFrozenOn(tomorrow) || habit.isFrozenOn(DateTime.now());
 
@@ -49,6 +54,7 @@ class HabitCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       habit.name,
@@ -56,16 +62,13 @@ class HabitCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
-                      habit.type == HabitType.counter
-                          ? "$progress / ${habit.targetValue} ${habit.unit}"
-                          : (habit.type == HabitType.timer
-                              ? "${habit.targetValue} min focus"
-                              : habit.description),
-                      style: TextStyle(color: AppTheme.subtitleColor, fontSize: 12),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    if (subtitleText.isNotEmpty)
+                      Text(
+                        subtitleText,
+                        style: TextStyle(color: AppTheme.subtitleColor, fontSize: 12),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                   ],
                 ),
               ),
