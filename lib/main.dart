@@ -118,7 +118,7 @@ class LevelUpApp extends StatelessWidget {
     return Consumer<HabitProvider>(
       builder: (context, provider, child) {
         return MaterialApp(
-          title: 'Level Up',
+          title: 'Habit Diary',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           home: provider.isLoading
