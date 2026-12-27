@@ -2,7 +2,7 @@
 
 <img src="assets/icon/app_icon.png" alt="Habit Diary Icon" width="110" />
 
-# ✅ Habit Diary
+# Habit Diary
 
 **Build good habits, stay focused, and track your daily routine effortlessly!**
 
