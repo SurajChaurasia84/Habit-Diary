@@ -280,82 +280,96 @@ class StatsScreen extends StatelessWidget {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.72,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        DateFormat('EEEE, MMM dd').format(date),
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            DateFormat('EEEE, MMM dd').format(date),
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "Habit performance for this day",
+                            style: TextStyle(color: AppTheme.subtitleColor, fontSize: 13),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        "Habit performance for this day",
-                        style: TextStyle(color: AppTheme.subtitleColor, fontSize: 13),
-                      ),
+                      IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
                     ],
                   ),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                  const SizedBox(height: 20),
+                  if (habitsActiveOnThisDay.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(child: Text("No habits were active on this day.")),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: habitsActiveOnThisDay.length,
+                        itemBuilder: (context, index) {
+                          final h = habitsActiveOnThisDay[index];
+                          final completed = h.isCompletedOn(date);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: Color(h.colorValue).withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    _getIconData(h.icon),
+                                    color: Color(h.colorValue),
+                                    size: 18,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    h.name,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                      decoration: completed ? null : TextDecoration.lineThrough,
+                                      color: completed ? AppTheme.textColor : AppTheme.subtitleColor.withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  completed ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                                  color: completed ? Colors.green : Colors.red.shade300,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                 ],
               ),
-              const SizedBox(height: 20),
-              if (habitsActiveOnThisDay.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Center(child: Text("No habits were active on this day.")),
-                )
-              else
-                ...habitsActiveOnThisDay.map((h) {
-                  final completed = h.isCompletedOn(date);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Color(h.colorValue).withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            _getIconData(h.icon),
-                            color: Color(h.colorValue),
-                            size: 18,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            h.name,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w500,
-                              decoration: completed ? null : TextDecoration.lineThrough,
-                              color: completed ? AppTheme.textColor : AppTheme.subtitleColor.withValues(alpha: 0.5),
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          completed ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                          color: completed ? Colors.green : Colors.red.shade300,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              const SizedBox(height: 16),
-            ],
+            ),
           ),
         );
       },
