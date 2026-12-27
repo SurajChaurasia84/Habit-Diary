@@ -86,7 +86,9 @@ void main() async {
         child: const LevelUpApp(),
       ),
     );
-    unawaited(NotificationService().init());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(NotificationService().init());
+    });
   } catch (e, stack) {
     debugPrint("[Main] CRITICAL STARTUP ERROR: $e");
     debugPrint(stack.toString());
