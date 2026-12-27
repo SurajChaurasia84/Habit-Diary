@@ -197,79 +197,143 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF1F1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset('assets/fire.png', height: 20, width: 20),
-                  Text(
-                    " ${provider.currentGlobalStreak}",
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.streakColor),
+        GestureDetector(
+          onTap: () => _showFreezeInfoModal(context, provider),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0EA5E9).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.ac_unit_rounded, size: 18, color: Color(0xFF0EA5E9)),
+                    Text(
+                      " ${provider.user?.streakFreezes ?? 9}",
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0EA5E9),
+                      ),
+                    ),
+                  ],
+                ),
+                const Text(
+                  "Freezes",
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF0EA5E9),
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
-              const Text("Day Streak", style: TextStyle(fontSize: 10, color: AppTheme.streakColor, fontWeight: FontWeight.w600)),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildXpBanner(HabitProvider provider) {
-    final user = provider.user;
-    if (user == null) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.12)),
+  void _showFreezeInfoModal(BuildContext context, HabitProvider provider) {
+    final freezes = provider.user?.streakFreezes ?? 9;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              "Lv. ${user.level}",
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.primaryColor),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: user.levelProgress,
-                    minHeight: 6,
-                    backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0EA5E9).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.ac_unit_rounded, color: Color(0xFF0EA5E9), size: 22),
+                        const SizedBox(width: 8),
+                        Text(
+                          "$freezes Freezes left",
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0EA5E9),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  "${user.xpInCurrentLevel} / 100 XP",
-                  style: TextStyle(fontSize: 10, color: AppTheme.subtitleColor),
+                const SizedBox(height: 20),
+                const Text(
+                  "How to earn Freezes",
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF14181B),
+                  ),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  "1. Complete a habit today (+1 Freeze per day)",
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.subtitleColor,
+                  ),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
+    );
+  }
+
+  Widget _buildXpBanner(HabitProvider provider) {
+    final user = provider.user;
+    if (user == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: user.levelProgress,
+            minHeight: 6,
+            backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
+            valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              "Level ${user.level} • ${provider.userRank}",
+              style: TextStyle(fontSize: 10, color: AppTheme.subtitleColor),
+            ),
+            Text(
+              "${user.xpInCurrentLevel} / ${user.xpForNextLevel} XP",
+              style: TextStyle(fontSize: 10, color: AppTheme.subtitleColor),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
