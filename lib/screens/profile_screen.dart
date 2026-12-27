@@ -333,7 +333,7 @@ class ProfileScreen extends StatelessWidget {
           onTap: () {
             SharePlus.instance.share(
               ShareParams(
-                text: 'Check out Habit Diary! 🚀 Download now and start your streak!\n\nDownload Link: https://play.google.com/store/apps/details?id=com.lumen.habittracker.app',
+                text: 'Check out Habit Diary! Download now and start your streak🚀\nDownload Link: https://play.google.com/store/apps/details?id=com.lumen.habittracker.app',
                 subject: 'Habit Diary - Daily Habit Tracker',
               ),
             );
