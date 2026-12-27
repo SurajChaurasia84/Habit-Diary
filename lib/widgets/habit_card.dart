@@ -285,6 +285,7 @@ class HabitCard extends StatelessWidget {
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     final isFrozen = habit.isFrozenOn(tomorrow);
     final freezesLeft = context.read<HabitProvider>().user?.streakFreezes ?? 0;
+    bool confirming = false;
 
     showModalBottomSheet(
       context: context,
@@ -293,110 +294,162 @@ class HabitCard extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0EA5E9).withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Image.asset('assets/fire.png', height: 38, width: 38),
-                    ),
-                    Positioned(
-                      bottom: -2,
-                      right: -2,
-                      child: Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0EA5E9),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                        child: const Icon(
-                          Icons.shield_rounded,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0EA5E9).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+        return StatefulBuilder(
+          builder: (ctx, setModalState) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
                     children: [
-                      const Icon(Icons.ac_unit_rounded, size: 15, color: Color(0xFF0EA5E9)),
-                      const SizedBox(width: 5),
-                      Text(
-                        "$freezesLeft Freezes left",
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0EA5E9),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0EA5E9).withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Image.asset('assets/fire.png', height: 38, width: 38),
+                      ),
+                      Positioned(
+                        bottom: -2,
+                        right: -2,
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0EA5E9),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: const Icon(
+                            Icons.shield_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  habit.name,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  isFrozen
-                      ? "Tomorrow is already frozen for this habit."
-                      : (freezesLeft <= 0
-                          ? "No freezes left — complete a habit today to earn +1!"
-                          : "Freeze streak for tomorrow"),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: AppTheme.subtitleColor),
-                ),
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton.icon(
-                    onPressed: (isFrozen || freezesLeft <= 0)
-                        ? null
-                        : () async {
-                            final ok = await context.read<HabitProvider>().freezeTomorrow(habit.id);
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text("❄️ ${habit.name} streak frozen for tomorrow!")),
-                              );
-                            }
-                          },
-                    icon: const Icon(Icons.ac_unit_rounded),
-                    label: Text(
-                      isFrozen ? "Frozen" : "Use 1 Freeze",
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0EA5E9).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0EA5E9),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.ac_unit_rounded, size: 15, color: Color(0xFF0EA5E9)),
+                        const SizedBox(width: 5),
+                        Text(
+                          "$freezesLeft Freezes left",
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0EA5E9),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Text(
+                    habit.name,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isFrozen
+                        ? "Tomorrow is already frozen for this habit."
+                        : (freezesLeft <= 0
+                            ? "No freezes left — complete a habit today to earn +1!"
+                            : "Freeze streak for tomorrow"),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: AppTheme.subtitleColor),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: (isFrozen || freezesLeft <= 0)
+                                ? null
+                                : () {
+                                    setModalState(() => confirming = !confirming);
+                                  },
+                            icon: const Icon(Icons.ac_unit_rounded),
+                            label: Text(
+                              isFrozen ? "Frozen" : "Freeze",
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: confirming
+                                  ? const Color(0xFFF1F4F8)
+                                  : const Color(0xFF0EA5E9),
+                              foregroundColor: confirming
+                                  ? const Color(0xFF14181B)
+                                  : Colors.white,
+                              elevation: confirming ? 0 : 2,
+                              minimumSize: const Size.fromHeight(50),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            ),
+                          ),
+                        ),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          child: confirming
+                              ? Padding(
+                                  padding: const EdgeInsets.only(left: 10),
+                                  child: SizedBox(
+                                    height: 50,
+                                    child: ElevatedButton.icon(
+                                      onPressed: () async {
+                                        final ok = await context
+                                            .read<HabitProvider>()
+                                            .freezeTomorrow(habit.id);
+                                        if (ctx.mounted) Navigator.pop(ctx);
+                                        if (ok && context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                  "❄️ ${habit.name} streak frozen for tomorrow!"),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      icon: const Icon(Icons.ac_unit_rounded, size: 18),
+                                      label: const Text(
+                                        "Use 1",
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF0EA5E9),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
