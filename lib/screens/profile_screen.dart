@@ -318,9 +318,12 @@ class ProfileScreen extends StatelessWidget {
           Icons.shield_outlined, 
           "Privacy Policy",
           onTap: () async {
-            final Uri url = Uri.parse('https://surajchaurasia84.github.io/Level-Up/');
-            if (await canLaunchUrl(url)) {
-              await launchUrl(url);
+            final Uri url = Uri.parse('https://docs.google.com/document/d/1NLgXWZMU47E91FPXps7WiThQdkIE9opBwLmTHH6mI-8');
+            final launched = await launchUrl(url, mode: LaunchMode.externalApplication);
+            if (!launched && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Could not open browser")),
+              );
             }
           },
         ),
@@ -342,11 +345,17 @@ class ProfileScreen extends StatelessWidget {
           onTap: () async {
             final Uri emailLaunchUri = Uri(
               scheme: 'mailto',
-              path: 'fardeensyed63@gmail.com',
+              path: 'contact.appsinfo@gmail.com',
               query: 'subject=${Uri.encodeComponent("Habit Diary - Daily Habit Tracker")}',
             );
-            if (await canLaunchUrl(emailLaunchUri)) {
-              await launchUrl(emailLaunchUri);
+            final launched = await launchUrl(
+              emailLaunchUri,
+              mode: LaunchMode.externalApplication,
+            );
+            if (!launched && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("No email app found")),
+              );
             }
           },
         ),
