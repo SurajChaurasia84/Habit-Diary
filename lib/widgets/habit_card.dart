@@ -19,13 +19,8 @@ class HabitCard extends StatelessWidget {
     final dateToCheck = selectedDate ?? DateTime.now();
     final isCompleted = habit.isCompletedOn(dateToCheck);
     final progress = habit.getProgressOn(dateToCheck);
-    final provider = context.watch<HabitProvider>();
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final canFreezeYesterday = !habit.isCompletedOn(yesterday) &&
-        !habit.isFrozenOn(yesterday) &&
-        habit.isScheduledOn(yesterday) &&
-        habit.completedDates.isNotEmpty &&
-        (provider.user?.streakFreezes ?? 0) > 0;
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final isFrozen = habit.isFrozenOn(tomorrow) || habit.isFrozenOn(DateTime.now());
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -52,30 +47,11 @@ class HabitCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            habit.name,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (habit.type == HabitType.quit)
-                          Container(
-                            margin: const EdgeInsets.only(left: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.teal.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              "QUIT",
-                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.teal),
-                            ),
-                          ),
-                      ],
+                    Text(
+                      habit.name,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       habit.type == HabitType.counter
@@ -91,19 +67,56 @@ class HabitCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Column(
-                children: [
-                  Row(
-                    children: [
-                      Image.asset('assets/fire.png', height: 16, width: 16),
-                      Text(
-                        " ${habit.currentStreak}",
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.streakColor),
+              GestureDetector(
+                onTap: () => _showFreezeModal(context, habit),
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Image.asset('assets/fire.png', height: 18, width: 18),
+                            if (isFrozen)
+                              Positioned(
+                                top: -4,
+                                right: -5,
+                                child: Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0EA5E9),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 1.2),
+                                  ),
+                                  child: const Icon(
+                                    Icons.ac_unit_rounded,
+                                    size: 8,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        Text(
+                          " ${habit.currentStreak}",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: isFrozen ? const Color(0xFF0EA5E9) : AppTheme.streakColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      isFrozen ? "frozen" : "day streak",
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: isFrozen ? const Color(0xFF0EA5E9) : AppTheme.streakColor,
                       ),
-                    ],
-                  ),
-                  const Text("day streak", style: TextStyle(fontSize: 9, color: AppTheme.streakColor)),
-                ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(width: 2),
               IconButton(
@@ -263,35 +276,131 @@ class HabitCard extends StatelessWidget {
               ),
             ),
           ],
-          if (canFreezeYesterday) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: InkWell(
-                onTap: () async {
-                  final ok = await context.read<HabitProvider>().useStreakFreeze(habit.id, yesterday);
-                  if (ok && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("❄️ Streak Freeze applied to yesterday!")),
-                    );
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.lightBlue.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    "❄️ Freeze yesterday to save streak",
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.blue),
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
+    );
+  }
+
+  void _showFreezeModal(BuildContext context, Habit habit) {
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final isFrozen = habit.isFrozenOn(tomorrow);
+    final freezesLeft = context.read<HabitProvider>().user?.streakFreezes ?? 0;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0EA5E9).withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Image.asset('assets/fire.png', height: 38, width: 38),
+                    ),
+                    Positioned(
+                      bottom: -2,
+                      right: -2,
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0EA5E9),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.shield_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0EA5E9).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.ac_unit_rounded, size: 15, color: Color(0xFF0EA5E9)),
+                      const SizedBox(width: 5),
+                      Text(
+                        "$freezesLeft Freezes left",
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0EA5E9),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  habit.name,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isFrozen
+                      ? "Tomorrow is already frozen for this habit."
+                      : (freezesLeft <= 0
+                          ? "No freezes left — complete a habit today to earn +1!"
+                          : "Freeze streak for tomorrow"),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: AppTheme.subtitleColor),
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: (isFrozen || freezesLeft <= 0)
+                        ? null
+                        : () async {
+                            final ok = await context.read<HabitProvider>().freezeTomorrow(habit.id);
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (ok && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("❄️ ${habit.name} streak frozen for tomorrow!")),
+                              );
+                            }
+                          },
+                    icon: const Icon(Icons.ac_unit_rounded),
+                    label: Text(
+                      isFrozen ? "Frozen" : "Use 1 Freeze",
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0EA5E9),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
