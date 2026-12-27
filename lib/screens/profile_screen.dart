@@ -213,7 +213,12 @@ class ProfileScreen extends StatelessWidget {
         _buildStatCard("${provider.currentGlobalStreak}", "Day Streak", "Best: ${provider.currentGlobalStreak} days", const Color(0xFF6F61EF)),
         _buildStatCard("${provider.totalCompletedCount}", "Habits Completed", "All Time", const Color(0xFF39D2C0)),
         _buildStatCard("${(provider.completionRateThisWeek * 100).toInt()}%", "Completion Rate", "This Week", const Color(0xFF0091FF)),
-        _buildStatCard(provider.userRank, "User Rank", provider.userRankSubtitle, const Color(0xFFFFB800)),
+        _buildStatCard(
+          provider.userRank,
+          "${provider.user?.xpInCurrentLevel ?? 0}/${provider.user?.xpForNextLevel ?? 100} XP",
+          "Level ${provider.user?.level ?? 1}",
+          const Color(0xFFFFB800),
+        ),
       ],
     );
   }
