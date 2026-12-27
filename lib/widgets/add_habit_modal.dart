@@ -124,7 +124,6 @@ class _AddHabitModalState extends State<AddHabitModal> with SingleTickerProvider
                 _buildTypeChip(HabitType.boolean, "Check-in", Icons.check_circle_outline),
                 _buildTypeChip(HabitType.counter, "Counter", Icons.add_circle_outline),
                 _buildTypeChip(HabitType.timer, "Timer", Icons.timer_outlined),
-                _buildTypeChip(HabitType.quit, "Quit", Icons.shield_outlined),
               ],
             ),
             const SizedBox(height: 16),
@@ -212,17 +211,42 @@ class _AddHabitModalState extends State<AddHabitModal> with SingleTickerProvider
           const SizedBox(height: 16),
           const Text("Time of Day", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: TimeOfDaySlot.values.map((slot) {
-              final selected = _selectedSlot == slot;
-              return ChoiceChip(
-                label: Text(slot.label),
-                selected: selected,
-                selectedColor: AppTheme.primaryColor.withValues(alpha: 0.15),
-                onSelected: (_) => setState(() => _selectedSlot = slot),
-              );
-            }).toList(),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: TimeOfDaySlot.values.map((slot) {
+                final selected = _selectedSlot == slot;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: GestureDetector(
+                    onTap: () => setState(() => _selectedSlot = slot),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppTheme.primaryColor
+                            : const Color(0xFFF1F4F8),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: selected
+                              ? AppTheme.primaryColor
+                              : Colors.black.withValues(alpha: 0.06),
+                        ),
+                      ),
+                      child: Text(
+                        slot.label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                          color: selected ? Colors.white : AppTheme.subtitleColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
           ),
           const SizedBox(height: 16),
           const Text("Repeat Days", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
@@ -328,7 +352,7 @@ class _AddHabitModalState extends State<AddHabitModal> with SingleTickerProvider
               onPressed: () {
                 if (_nameController.text.isNotEmpty) {
                   final parsedTarget = int.tryParse(_targetController.text.trim()) ?? 1;
-                  final target = _selectedType == HabitType.boolean || _selectedType == HabitType.quit
+                  final target = _selectedType == HabitType.boolean
                       ? 1
                       : (parsedTarget < 1 ? 1 : parsedTarget);
                   final unit = _selectedType == HabitType.timer
@@ -386,6 +410,7 @@ class _AddHabitModalState extends State<AddHabitModal> with SingleTickerProvider
       avatar: Icon(icon, size: 16, color: selected ? AppTheme.primaryColor : AppTheme.subtitleColor),
       label: Text(label),
       selected: selected,
+      showCheckmark: false,
       selectedColor: AppTheme.primaryColor.withValues(alpha: 0.15),
       onSelected: (_) {
         setState(() {
