@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'models/habit.dart';
 import 'providers/habit_provider.dart';
 import 'theme/app_theme.dart';
 import 'screens/home_screen.dart';
@@ -187,15 +188,46 @@ class _MainNavigationState extends State<MainNavigation> with WidgetsBindingObse
         onCompleted: () => provider.completeTimerHabit(habit.id),
       ),
     ).whenComplete(() {
-      _isFocusModalOpen = false;
+      if (mounted) {
+        setState(() => _isFocusModalOpen = false);
+      } else {
+        _isFocusModalOpen = false;
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<HabitProvider>();
+    final runningId = provider.runningFocusHabitId;
+    Habit? runningHabit;
+    if (runningId != null && !_isFocusModalOpen) {
+      final matches = provider.habits.where((h) => h.id == runningId);
+      if (matches.isNotEmpty) runningHabit = matches.first;
+    }
+
     return Scaffold(
       extendBody: true,
-      body: _pages[_selectedIndex],
+      body: Stack(
+        children: [
+          _pages[_selectedIndex],
+          if (runningHabit != null)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 108,
+              child: _FloatingFocusBar(
+                habit: runningHabit,
+                endTimeMs: provider.runningFocusEndMsFor(runningHabit.id) ?? 0,
+                onTap: () => _openFocusModalForHabit(runningHabit!.id),
+                onFinished: () async {
+                  await provider.completeTimerHabit(runningHabit!.id);
+                  await provider.refreshFocusStates();
+                },
+              ),
+            ),
+        ],
+      ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           boxShadow: [
@@ -300,6 +332,141 @@ class _MainNavigationState extends State<MainNavigation> with WidgetsBindingObse
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected ? AppTheme.primaryColor : AppTheme.subtitleColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatingFocusBar extends StatefulWidget {
+  final Habit habit;
+  final int endTimeMs;
+  final VoidCallback onTap;
+  final VoidCallback onFinished;
+
+  const _FloatingFocusBar({
+    required this.habit,
+    required this.endTimeMs,
+    required this.onTap,
+    required this.onFinished,
+  });
+
+  @override
+  State<_FloatingFocusBar> createState() => _FloatingFocusBarState();
+}
+
+class _FloatingFocusBarState extends State<_FloatingFocusBar> {
+  Timer? _ticker;
+  int _remaining = 0;
+  bool _completedTriggered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncRemaining();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _syncRemaining());
+  }
+
+  @override
+  void didUpdateWidget(covariant _FloatingFocusBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.endTimeMs != widget.endTimeMs || oldWidget.habit.id != widget.habit.id) {
+      _completedTriggered = false;
+      _syncRemaining();
+    }
+  }
+
+  void _syncRemaining() {
+    final rem = ((widget.endTimeMs - DateTime.now().millisecondsSinceEpoch) / 1000).ceil();
+    if (rem <= 0) {
+      if (!_completedTriggered) {
+        _completedTriggered = true;
+        _ticker?.cancel();
+        widget.onFinished();
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() => _remaining = rem);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mins = (_remaining ~/ 60).toString().padLeft(2, '0');
+    final secs = (_remaining % 60).toString().padLeft(2, '0');
+    final color = Color(widget.habit.colorValue);
+
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF14181B),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.timer_rounded, color: color, size: 18),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.habit.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const Text(
+                    "Focus running • Tap to open",
+                    style: TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                "$mins:$secs",
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
