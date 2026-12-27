@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/habit_card.dart';
 import '../widgets/add_habit_modal.dart';
 import '../widgets/diary_modal.dart';
+import '../widgets/level_roadmap_modal.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -295,6 +296,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: AppTheme.subtitleColor,
                   ),
                 ),
+                const SizedBox(height: 18),
+                const Text(
+                  "How to use Freezes",
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF14181B),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "1. Tap the fire (streak) icon on any habit card\n2. Tap Freeze → Use 1 to protect tomorrow's streak",
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.subtitleColor,
+                    height: 1.5,
+                  ),
+                ),
                 const SizedBox(height: 8),
               ],
             ),
@@ -307,33 +327,37 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildXpBanner(HabitProvider provider) {
     final user = provider.user;
     if (user == null) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: user.levelProgress,
-            minHeight: 6,
-            backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-            valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+    return GestureDetector(
+      onTap: () => LevelRoadmapModal.show(context),
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: user.levelProgress,
+              minHeight: 6,
+              backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+            ),
           ),
-        ),
-        const SizedBox(height: 5),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              "Level ${user.level} • ${provider.userRank}",
-              style: TextStyle(fontSize: 10, color: AppTheme.subtitleColor),
-            ),
-            Text(
-              "${user.xpInCurrentLevel} / ${user.xpForNextLevel} XP",
-              style: TextStyle(fontSize: 10, color: AppTheme.subtitleColor),
-            ),
-          ],
-        ),
-      ],
+          const SizedBox(height: 5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "Level ${user.level} • ${provider.userRank}",
+                style: TextStyle(fontSize: 10, color: AppTheme.subtitleColor),
+              ),
+              Text(
+                "${user.xpInCurrentLevel} / ${user.xpForNextLevel} XP",
+                style: TextStyle(fontSize: 10, color: AppTheme.subtitleColor),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
