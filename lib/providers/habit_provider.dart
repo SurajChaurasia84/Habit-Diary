@@ -113,18 +113,6 @@ class HabitProvider with ChangeNotifier {
     return maxLevelRank; // Level 10+
   }
 
-  String get userRankSubtitle {
-    final count = totalCompletedCount;
-    if (count < 10) return "Just Starting";
-    if (count < 25) return "Consistent";
-    if (count < 50) return "Habit Hero";
-    if (count < 100) return "Habit Master";
-    if (count < 250) return "The Ultimate";
-    if (count < 500) return "Legendary Status";
-    if (count < 1000) return "Godlike Discipline";
-    return "The Absolute Best";
-  }
-
   double get completionRateThisMonth {
     if (_habits.isEmpty) return 0.0;
     
@@ -213,8 +201,8 @@ class HabitProvider with ChangeNotifier {
       }
 
       _checkAchievements();
-      await syncPendingFocusCompletions();
-      await refreshFocusStates(notify: false);
+      await syncPendingFocusCompletions(prefs: prefs, reload: false);
+      await refreshFocusStates(notify: false, prefs: prefs, reload: false);
       debugPrint("[HabitProvider] Data initialization successful.");
     } catch (e) {
       debugPrint("[HabitProvider] ERROR during initialization: $e");
@@ -537,15 +525,19 @@ class HabitProvider with ChangeNotifier {
 
   bool isHabitFocusPaused(String habitId) => _pausedFocusSecs.containsKey(habitId);
 
-  Future<void> refreshFocusStates({bool notify = true}) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.reload();
+  Future<void> refreshFocusStates({
+    bool notify = true,
+    SharedPreferences? prefs,
+    bool reload = true,
+  }) async {
+    final p = prefs ?? await SharedPreferences.getInstance();
+    if (reload) await p.reload();
     _activeFocusEnds.clear();
     _pausedFocusSecs.clear();
     final now = DateTime.now().millisecondsSinceEpoch;
     for (final h in _habits) {
-      final endMs = prefs.getInt('focus_end_${h.id}');
-      final pausedSec = prefs.getInt('focus_paused_${h.id}');
+      final endMs = p.getInt('focus_end_${h.id}');
+      final pausedSec = p.getInt('focus_paused_${h.id}');
       if (endMs != null && endMs > now) {
         _activeFocusEnds[h.id] = endMs;
       } else if (pausedSec != null && pausedSec > 0) {
@@ -555,16 +547,21 @@ class HabitProvider with ChangeNotifier {
     if (notify) notifyListeners();
   }
 
-  Future<void> syncPendingFocusCompletions() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.reload();
+  Future<void> syncPendingFocusCompletions({
+    SharedPreferences? prefs,
+    bool reload = true,
+  }) async {
+    final p = prefs ?? await SharedPreferences.getInstance();
+    if (reload) await p.reload();
     for (final h in _habits) {
-      if (prefs.getBool('focus_completed_pending_${h.id}') == true) {
-        await prefs.remove('focus_completed_pending_${h.id}');
+      if (p.getBool('focus_completed_pending_${h.id}') == true) {
+        await p.remove('focus_completed_pending_${h.id}');
         await completeTimerHabit(h.id);
       }
     }
-    await refreshFocusStates();
+    if (reload) {
+      await refreshFocusStates(prefs: p, reload: false);
+    }
   }
 
   Future<void> completeTimerHabit(String habitId, {DateTime? date}) async {
