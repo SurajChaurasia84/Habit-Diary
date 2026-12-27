@@ -98,12 +98,6 @@ class _TimerModalState extends State<TimerModal> with WidgetsBindingObserver {
         _timer?.cancel();
         if (mounted) {
           HapticFeedback.heavyImpact();
-          NotificationService().showFocusCompletedNotification(
-            habitId: widget.habit.id,
-            habitName: widget.habit.name,
-            userName: _userName,
-            minutes: _totalMinutes,
-          );
           widget.onCompleted();
           Navigator.pop(context);
         }
