@@ -535,21 +535,20 @@ class HabitProvider with ChangeNotifier {
     _syncHomeWidget();
   }
 
-  Future<bool> useStreakFreeze(String habitId, DateTime date) async {
-    if (_user == null || _user!.streakFreezes <= 0) return false;
+  Future<bool> freezeTomorrow(String habitId) async {
     final index = _habits.indexWhere((h) => h.id == habitId);
     if (index == -1) return false;
 
     final habit = _habits[index];
-    final key = Habit.dateKey(date);
-    if (habit.isCompletedOn(date) || habit.isFrozenOn(date)) return false;
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final key = Habit.dateKey(tomorrow);
+    if (habit.isFrozenOn(tomorrow)) return false;
 
     final updatedFrozen = List<String>.from(habit.frozenDates)..add(key);
     _habits[index] = habit.copyWith(frozenDates: updatedFrozen);
-    _user = _user!.copyWith(streakFreezes: _user!.streakFreezes - 1);
 
     await _storageService.saveHabits(_habits);
-    await _storageService.saveUser(_user!);
+    _syncHomeWidget();
     notifyListeners();
     return true;
   }
@@ -559,15 +558,12 @@ class HabitProvider with ChangeNotifier {
     final nextXp = (_user!.xp + delta).clamp(0, 999999);
     final oldLevel = _user!.level;
     final newLevel = (nextXp ~/ UserProfile.xpPerLevel) + 1;
-    int freezes = _user!.streakFreezes;
     if (newLevel > oldLevel) {
-      freezes += (newLevel - oldLevel);
       _recentLevelUp = newLevel;
     }
     _user = _user!.copyWith(
       xp: nextXp,
       level: newLevel,
-      streakFreezes: freezes,
     );
     await _storageService.saveUser(_user!);
   }
