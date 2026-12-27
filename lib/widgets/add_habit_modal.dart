@@ -173,6 +173,7 @@ class _AddHabitModalState extends State<AddHabitModal> with SingleTickerProvider
           const SizedBox(height: 16),
           TextField(
             controller: _descController,
+            textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               labelText: "Goal/Description",
               hintText: "e.g. Daily progress",
